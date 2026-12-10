@@ -1,4 +1,5 @@
-// Lógica da página cadastrarlogin.html (Cadastro de Conta de Usuário)
+// Atende o formulário direto de cadastrarlogin.html. O mesmo HTML também
+// fornece um template que index.js carrega dentro do modal de cadastro.
 
 document.addEventListener('DOMContentLoaded', () => {
     const formDireto = document.getElementById('formCadastroDireto');
@@ -6,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (formDireto) {
         formDireto.addEventListener('submit', async (e) => {
+            // Serializa os campos do formulário como JSON para /api/usuarios/cadastro.
             e.preventDefault();
             if (feedbackDireto) feedbackDireto.textContent = '';
             const botao = formDireto.querySelector('[type="submit"]');

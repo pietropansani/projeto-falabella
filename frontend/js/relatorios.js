@@ -1,4 +1,5 @@
-// Lógica da página relatorios.html (Resumo e Estatísticas de Ordens)
+// Calcula no navegador a distribuição das OS por status a partir da listagem
+// /api/ordens; neste arquivo não há consumo de uma rota /api/relatorios.
 
 async function carregarResumoOS() {
     const erroResumoOS = document.getElementById('erroResumoOS');

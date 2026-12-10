@@ -1,4 +1,5 @@
-// Lógica da página index.html (Login e Abertura do Modal de Cadastro)
+// Controla o login e o cadastro público da tela inicial. As operações de
+// autenticação e gravação são feitas pela API; este arquivo só atualiza a UI.
 
 document.addEventListener('DOMContentLoaded', () => {
     const formLogin = document.getElementById('formLogin');
@@ -9,6 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (formLogin) {
         formLogin.addEventListener('submit', async (evento) => {
+            // Evita o envio tradicional do navegador para tratar a resposta via fetch().
             evento.preventDefault();
             if (loginFeedback) loginFeedback.textContent = '';
 
@@ -29,6 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (resultado.usuario) {
                     const u = resultado.usuario;
+                    // Cache visual para o menu; a sessão real fica no cookie HttpOnly do servidor.
                     localStorage.setItem('syntaxlab_usuario', JSON.stringify({
                         id: u.id_usuario,
                         nome: u.nome,
@@ -57,6 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
         botaoAbrirCadastro.addEventListener('click', async () => {
             if (loginFeedback) loginFeedback.textContent = '';
 
+            // Busca o template apenas na primeira abertura e o reutiliza nas seguintes.
             if (!cadastroCarregado) {
                 try {
                     const resposta = await fetch('cadastrarlogin.html');
@@ -82,6 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     if (formCadastro) {
                         formCadastro.addEventListener('submit', async (eventoCadastro) => {
+                            // O cadastro cria a conta, mas não autentica automaticamente.
                             eventoCadastro.preventDefault();
                             if (cadastroFeedback) cadastroFeedback.textContent = '';
                             const botaoEnviar = formCadastro.querySelector('[type="submit"]');

@@ -14,6 +14,7 @@ if (typeof senha !== 'string' || senha.length < 6 || Buffer.byteLength(senha, 'u
 const db = new sqlite3.Database(path.join(__dirname, '..', 'banco.db'));
 
 function executar(sql, parametros = []) {
+    // Promise wrapper para executar comandos SQLite em sequência com await.
     return new Promise((resolve, reject) => {
         db.run(sql, parametros, function (erro) {
             if (erro) reject(erro);
@@ -23,6 +24,7 @@ function executar(sql, parametros = []) {
 }
 
 function buscarUm(sql, parametros = []) {
+    // Busca um registro para decidir se a conta administradora já existe.
     return new Promise((resolve, reject) => {
         db.get(sql, parametros, (erro, linha) => {
             if (erro) reject(erro);
@@ -32,6 +34,7 @@ function buscarUm(sql, parametros = []) {
 }
 
 async function criarAdmin() {
+    // Garante o campo de cargo, gera o hash da senha e cria/atualiza a conta fixa.
     const colunas = await new Promise((resolve, reject) => {
         db.all('PRAGMA table_info(usuarios)', (erro, linhas) => {
             if (erro) reject(erro);

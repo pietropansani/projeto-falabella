@@ -2,13 +2,15 @@
 
 Sistema desenvolvido para organizar clientes, técnicos, equipamentos e ordens de serviço de uma empresa de manutenção de equipamentos.
 
+> Para estudar o comportamento do código atual, consulte o [Guia de apresentação](GUIA_APRESENTACAO.md). Algumas seções históricas deste README descrevem versões anteriores; em caso de divergência, prevalecem `backend/server.js` e os arquivos em `frontend/`.
+
 ## Sobre nosso projeto
 
 O **SYNTAX.lab** é um sistema de gerenciamento de ordens de serviço desenvolvido com o objetivo de facilitar a organização e o acompanhamento dos serviços de manutenção de equipamentos.
 
 O projeto possui uma interface que permite acessar diferentes áreas, como cadastro de clientes, gerenciamento de técnicos, consulta de ordens de serviço e relatórios.
 
-Além do front-end, o projeto conta com um banco de dados chamado `banco.db`, composto por cinco tabelas relacionadas entre si, responsáveis por organizar e armazenar as informações do sistema.
+Além do front-end, o projeto conta com o banco `banco.db`, que contém tabelas relacionadas para organizar e armazenar as informações do sistema.
 
 ## Objetivos do nosso projeto
 
@@ -41,7 +43,7 @@ A página também possui atalhos para acessar os relatórios e outras áreas do 
 
 # Estrutura do Front-end
 
-O front-end é composto por 11 páginas HTML, cada uma com uma finalidade específica dentro do sistema.
+O front-end contém 14 arquivos HTML. Alguns são páginas funcionais; outros, como `editar.html` e `cadascliente.html`, são telas demonstrativas antigas e não substituem os fluxos de CRUD ligados à API.
 
 ## 1. `index.html` — Cadastro inicial
 
@@ -197,10 +199,10 @@ Ao iniciar com sucesso, o terminal mostra `SITE + BACK-END FUNCIONANDO` e o ende
 | Endereço | `http://localhost:3000` (porta alterável pela variável de ambiente `PORT`) |
 | Escuta em | `127.0.0.1`, ou seja, só o próprio computador acessa |
 | Formato | JSON (`Content-Type: application/json`); formulários `urlencoded` também são lidos |
-| Limite do corpo | 100 kb |
+| Limite do corpo | 10 MB para JSON e formulários urlencoded |
 | Banco de dados | SQLite, arquivo `banco.db` na pasta **acima** da pasta do `server.js` (`path.join(__dirname, '..', 'banco.db')`) |
 | Banco antigo | Se existir `banco.db` na mesma pasta do `server.js`, seus dados são mesclados no banco novo uma única vez (`migrarBancoAnterior`) |
-| Autenticação | Nenhuma: não há token nem sessão em nenhuma rota |
+| Autenticação | Sessão em cookie `HttpOnly`, expira em 8 horas; tokens são mantidos em memória pelo processo |
 | CORS | Liberado para qualquer origem |
 
 Ao iniciar, o `prepararBanco()` cria as tabelas que não existirem e adiciona colunas ausentes, **sem apagar tabelas nem registros**. Ele também insere os status fixos.
@@ -213,6 +215,11 @@ Ao iniciar, o `prepararBanco()` cria as tabelas que não existirem e adiciona co
 |---|---|---|---|
 | Usuários | POST | `/api/usuarios/cadastro` | Cadastra usuário da tela de entrada |
 | Usuários | POST | `/api/usuarios/login` | Login de usuário |
+| Usuários | GET | `/api/usuarios/me` | Consulta a conta da sessão atual |
+| Usuários | PUT | `/api/usuarios/me` | Atualiza nome, e-mail e foto da conta atual |
+| Usuários | POST | `/api/usuarios/logout` | Encerra a sessão |
+| Usuários (administrador) | GET | `/api/usuarios` | Lista contas |
+| Usuários (administrador) | PUT/DELETE | `/api/usuarios/:id` | Atualiza ou exclui uma conta |
 | Clientes | POST | `/api/clientes` | Cria cliente |
 | Clientes | GET | `/api/clientes` | Lista clientes |
 | Clientes | PUT | `/api/clientes/:id` | Edita cliente |
@@ -243,7 +250,8 @@ Ao iniciar, o `prepararBanco()` cria as tabelas que não existirem e adiciona co
 | 200 | OK | Consulta, edição ou exclusão bem-sucedida |
 | 201 | Created | Registro criado |
 | 400 | Bad Request | Dado ausente ou inválido, JSON malformado |
-| 401 | Unauthorized | E-mail ou senha incorretos no login |
+| 401 | Unauthorized | Login inválido ou sessão ausente/expirada |
+| 403 | Forbidden | Cargo sem permissão para a operação |
 | 404 | Not Found | Registro ou rota inexistente |
 | 409 | Conflict | E-mail ou RM duplicado; exclusão bloqueada por vínculo |
 | 500 | Internal Server Error | Erro inesperado |
@@ -307,7 +315,7 @@ Cadastra um usuário. Não é um login; o HTML redireciona depois do sucesso.
 
 ### POST `/api/usuarios/login`
 
-Confere e-mail e senha. Não gera token nem sessão.
+Confere e-mail e senha com bcrypt, cria uma sessão no servidor e define o cookie `syntaxlab_session` como `HttpOnly` e `SameSite=Strict`, com validade de até 8 horas.
 
 **Corpo:** `email` (string, obrigatório) e `senha` (string, obrigatório).
 
@@ -317,7 +325,7 @@ Confere e-mail e senha. Não gera token nem sessão.
   ```json
   {
     "mensagem": "Login realizado com sucesso.",
-    "usuario": { "id_usuario": 1, "nome": "Maria Silva", "email": "maria@exemplo.com" }
+    "usuario": { "id_usuario": 1, "nome": "Maria Silva", "email": "maria@exemplo.com", "cargo": "Cliente", "foto": null }
   }
   ```
 - `400`: e-mail ou senha ausentes (`E-mail e senha são obrigatórios.`) ou e-mail com formato inválido
@@ -622,7 +630,7 @@ Confere se a API e o banco respondem.
 
 ## Arquivos do front-end
 
-O próprio `server.js` entrega o site. As páginas e os arquivos estáticos são servidos a partir da **mesma pasta do `server.js`**.
+O próprio `server.js` entrega o site. As páginas e os arquivos estáticos são servidos a partir de `frontend/`, enquanto o servidor fica em `backend/`.
 
 - Apenas requisições `GET` e `HEAD`.
 - Extensões liberadas: `.html`, `.css`, `.js`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.svg`, `.webp`, `.ico`, `.woff`, `.woff2`, `.ttf`.
@@ -658,11 +666,12 @@ curl -X PUT http://localhost:3000/api/ordens/11/status \
 
 ## Limitações do `server.js` atual
 
-- Sem autenticação: os logins só conferem e-mail e senha; nenhuma rota é protegida.
+- As sessões são mantidas em memória: reiniciar o servidor invalida os logins ativos.
 - CORS aberto para qualquer origem.
 - Cliente e equipamento são identificados pelo nome; homônimos viram o mesmo registro.
 - O "hoje" do resumo é calculado em UTC e pode divergir do horário de Brasília à noite.
-- Não existem rotas para equipamentos nem consulta individual por id.
+- Não existem rotas CRUD próprias para equipamentos nem consulta individual (`GET /:id`) de clientes, técnicos ou ordens.
+- O resumo em `relatorios.html` é calculado no JavaScript a partir de `/api/ordens`; não existe `/api/relatorios` no servidor atual.
 
 ---
 
@@ -675,8 +684,8 @@ curl -X PUT http://localhost:3000/api/ordens/11/status \
 | CRUD de OS | `/api/ordens`: POST, GET, PUT, DELETE e `/status` |
 | CRUD de técnicos | `/api/tecnicos`: cadastro, GET, PUT, DELETE |
 | CRUD de clientes | `/api/clientes`: POST, GET, PUT, DELETE |
-| Interfaces principais implementadas | Páginas HTML na mesma pasta do `server.js` (a equipe confirma) |
-| API documentada | Este arquivo (`DOCUMENTACAO.md`) |
+| Interfaces principais implementadas | Páginas HTML em `frontend/` |
+| API documentada | Este README e o [Guia de apresentação](GUIA_APRESENTACAO.md) |
 | Código versionado no Git | A confirmar: commit e push do projeto, incluindo este arquivo |
 
 # Banco de dados
@@ -685,23 +694,25 @@ O projeto utiliza o arquivo `banco.db` para armazenar as informações do sistem
 
 A estrutura do banco de dados foi desenvolvida utilizando o Visual Studio Code (VS Code), com os comandos de criação e inserção de dados organizados no arquivo de seed.
 
-O banco de dados possui cinco tabelas:
+O banco de dados possui sete tabelas da aplicação:
 
-1. Clientes;
-2. Equipamentos;
-3. Técnicos;
-4. Status;
-5. Ordem de Serviço.
+1. Usuários;
+2. Clientes;
+3. Equipamentos;
+4. Técnicos;
+5. Status de OS;
+6. Ordens de serviço;
+7. Controle de migrações.
 
 ## Arquivo de seed
 
-A seed contém os comandos utilizados para criar as cinco tabelas e inserir as informações iniciais em cada uma delas.
+O servidor cria/atualiza essas tabelas em `prepararBanco()` e inclui os status iniciais; `criar-admin.js` é um utilitário separado para provisionar a conta administradora.
 
 Ela permite definir a estrutura do banco de dados e preparar os registros necessários para o funcionamento e os testes do sistema.
 
 ## Arquivo `banco.db`
 
-O arquivo `banco.db` contém o banco de dados com as cinco tabelas e suas respectivas informações.
+O arquivo `banco.db` contém as tabelas da aplicação e suas respectivas informações.
 
 
 ![Banco de dados do SYNTAX.lab](prints/clientesbd.jpg)
@@ -822,97 +833,39 @@ As ferramentas e tecnologias utilizadas no projeto incluem:
 
 - **HTML:** estruturação das páginas do sistema.
 - **CSS:** estilização e organização visual da interface.
+- **JavaScript no navegador:** eventos, formulários, chamadas `fetch()` e atualização do DOM.
+- **Node.js + Express:** servidor HTTP, arquivos estáticos e rotas da API.
+- **SQLite + `sqlite3`:** persistência local em `banco.db`.
+- **bcryptjs:** hash e conferência de senhas.
+- **cors:** middleware CORS registrado pelo servidor.
 - **Visual Studio Code (VS Code):** ambiente utilizado para desenvolver e organizar os arquivos do projeto.
 - **Banco de dados SQLite (`banco.db`):** arquivo utilizado para armazenar os registros do sistema.
 
-> A lista apresenta as tecnologias identificadas na estrutura descrita do projeto. Outras tecnologias podem ser acrescentadas caso também tenham sido utilizadas.
+> O projeto atual usa SQLite; a menção a MySQL em algumas telas/imagens não representa uma dependência ativa do backend.
 
 
 # Organização dos arquivos
 
-Uma possível organização dos arquivos do projeto é:
+O mapa completo da estrutura atual está resumido no [Guia de apresentação](GUIA_APRESENTACAO.md). Em alto nível, o projeto separa servidor e interface:
 
-## Organização dos arquivos
+```text
+projeto-falabella/
+├── backend/   # servidor Express, scripts de banco e documentação do backend
+├── frontend/  # páginas HTML, scripts JavaScript, CSS e imagens
+├── prints/    # capturas de telas e diagramas
+├── banco.db  # banco SQLite ativo
+└── package.json
+```
 
-O projeto SYNTAX.lab está organizado em uma pasta principal, que contém o banco de dados e os arquivos de configuração. Dentro dela, a pasta `backend` reúne os arquivos HTML, CSS, JavaScript e demais recursos utilizados no sistema.
-
-A estrutura atual do projeto está organizada da seguinte forma:
-
-PROJETO-FALABELLA/
-│
-├── backend/
-│   ├── IMG/
-│   ├── node_modules/
-│   │
-│   ├── atualizar-banco.js
-│   ├── banco.db
-│   │
-│   ├── cadascliente.html
-│   ├── cadastrar.html
-│   ├── cadastrarlogin.html
-│   ├── cadastrarOS.html
-│   ├── clientes.html
-│   ├── editar.html
-│   ├── index.html
-│   ├── inicio.html
-│   ├── ordem.html
-│   ├── relatorios.html
-│   ├── sobre.html
-│   ├── tecnicos.html
-│   │
-│   ├── package.json
-│   ├── package-lock.json
-│   ├── README.md
-│   ├── server.js
-│   └── style.css
-│
-├── .gitignore
-├── banco.db
-├── package-lock.json
-└── 
-└── prints/
-    ├── inicio.png
-    ├── cadastro-inicial.png
-    ├── cadascliente.png
-    ├── clientes.png
-    ├── cadastrar.png
-    ├── tecnicos.png
-    ├── editar.png
-    ├── ordem.png
-    ├── detalhes.png
-    ├── relatorios.png
-    ├── sobre.png
-    ├── banco-de-dados.png
-    ├── tabela-clientes.png
-    ├── tabela-equipamentos.png
-    ├── tabela-ordem-servico.png
-    ├── tabela-status.png
-    ├── tabela-tecnicos.png
-    └── relacionamento-tabelas.png
-
-
-### Descrição dos principais arquivos
-
-- **backend/**: pasta que reúne os arquivos utilizados no funcionamento do sistema.
-- **IMG/**: pasta destinada às imagens utilizadas nas páginas.
-- **node_modules/**: pasta com as dependências instaladas pelo npm.
-- **atualizar-banco.js**: arquivo utilizado para realizar atualizações relacionadas ao banco de dados.
-- **banco.db**: banco de dados SQLite utilizado para armazenar as informações do sistema.
-- **Arquivos HTML**: representam as páginas de cadastro, clientes, técnicos, edição, ordens de serviço, relatórios e outras funcionalidades.
-- **style.css**: arquivo responsável pela estilização das páginas.
-- **server.js**: arquivo principal do back-end, responsável pelo servidor e pelas rotas da API.
-- **package.json**: contém as informações e os scripts de execução do projeto.
-- **package-lock.json**: registra as versões específicas das dependências instaladas.
-- **.gitignore**: define quais arquivos e pastas devem ser ignorados pelo Git.
-- **README.md**: apresenta a documentação do projeto.
+Não há pastas MVC separadas de controllers, models ou middlewares: essa lógica está concentrada principalmente em `backend/server.js`.
 
 # Como visualizar o projeto
 
 1. Abra a pasta do projeto no Visual Studio Code.
-2. Verifique se os arquivos HTML, o CSS e os demais arquivos estão organizados nas pastas corretas.
-3. Abra o arquivo `index.html` para visualizar a página de cadastro inicial.
-4. Navegue pelas páginas por meio dos menus e dos links disponíveis.
-5. Para visualizar o banco de dados, utilize uma ferramenta compatível com o formato SQLite.
+2. No terminal da raiz, execute `npm install` se necessário e depois `npm start`.
+3. Acesse `http://localhost:3000/` ou `http://localhost:3000/index.html`.
+4. Navegue pelas páginas servidas pelo Express; as chamadas da API e a sessão usam a mesma origem.
+5. Para visualizar o banco de dados, utilize uma ferramenta compatível com SQLite.
 
 A navegação e as funcionalidades disponíveis dependem dos links e dos recursos implementados nos arquivos do projeto.
 

@@ -1,4 +1,5 @@
-// Lógica da página ordem.html (Gerenciamento de Ordens de Serviço)
+// Coordena a listagem e os diálogos de OS. O formulário de criação é obtido
+// sob demanda de cadastrarOS.html; os dados e regras continuam no backend.
 
 document.addEventListener('DOMContentLoaded', () => {
     const modalNovaOS = document.getElementById('modalNovaOS');
@@ -18,10 +19,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function formatarDataOS(data) {
+        // A API mantém AAAA-MM-DD; a tabela apresenta o formato brasileiro DD/MM/AAAA.
         return data ? data.split('-').reverse().join('/') : '-';
     }
 
     async function carregarOrdens() {
+        // Busca as OS com os nomes relacionados já resolvidos pelos JOINs da API.
         if (!listaOrdens) return;
 
         try {
@@ -74,6 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function abrirCadastroOS() {
+        // Carrega uma vez o template e as opções de técnico; depois reutiliza o DOM.
         if (feedbackOS) feedbackOS.textContent = '';
 
         try {
@@ -115,6 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function salvarOS(evento) {
+        // Envia o novo atendimento e só limpa/fecha o formulário após sucesso.
         evento.preventDefault();
         const formulario = evento.currentTarget;
         const feedback = modalNovaOS.querySelector('#osFeedback');
@@ -143,6 +148,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function abrirEdicaoOS(ordem, botao) {
+        // Retém o ID da OS e preenche os controles com os dados da linha escolhida.
         ordemEmEdicao = ordem.id_os;
         botaoEditarAtivo = botao;
         const numOS = document.getElementById('numeroOSemEdicao');

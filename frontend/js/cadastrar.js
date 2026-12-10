@@ -1,4 +1,5 @@
-// Lógica da página cadastrar.html (Cadastro de Técnicos)
+// Envia o formulário simples de cadastro de técnico para a API e direciona
+// ao painel após o servidor confirmar a criação.
 
 async function cadastrarTecnico(evento) {
     evento.preventDefault();

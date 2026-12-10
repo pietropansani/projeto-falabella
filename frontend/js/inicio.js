@@ -1,4 +1,5 @@
-// Lógica da página inicio.html (Dashboard de Métricas de OS)
+// Preenche os cartões de inicio.html com os totais calculados pela rota
+// /api/ordens/resumo; a API faz as consultas no SQLite.
 
 async function carregarMetricas() {
     try {

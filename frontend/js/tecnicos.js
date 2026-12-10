@@ -1,4 +1,5 @@
-// Lógica da página tecnicos.html (Gerenciamento e Cadastro de Técnicos)
+// Liga a tabela e os diálogos de tecnicos.html às rotas /api/tecnicos,
+// mantendo a API responsável pela validação e persistência.
 
 document.addEventListener('DOMContentLoaded', () => {
     const listaTecnicos = document.getElementById('listaTecnicos');
@@ -12,12 +13,14 @@ document.addEventListener('DOMContentLoaded', () => {
     let botaoEdicaoAtivo = null;
 
     function adicionarCelula(linha, valor) {
+        // Insere o valor como texto e usa um traço para campos sem conteúdo.
         const celula = document.createElement('td');
         celula.textContent = valor === null || valor === undefined || valor === '' ? '-' : String(valor);
         linha.append(celula);
     }
 
     async function cadastrarTecnico(evento) {
+        // Envia o formulário e recarrega a lista depois da confirmação do servidor.
         evento.preventDefault();
         const botaoEnviar = formCadastroTecnico.querySelector('[type="submit"]');
         const erro = document.getElementById('erroCadastroTecnico');
@@ -47,6 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function carregarTecnicos() {
+        // Monta a tabela com os dados retornados pela API, sem incluir o hash da senha.
         if (!listaTecnicos) return;
 
         try {
@@ -89,6 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function abrirEdicaoTecnico(tecnico, botao) {
+        // Preenche o diálogo e mantém o identificador necessário ao PUT/DELETE.
         tecnicoEmEdicao = tecnico.id_tecnico;
         botaoEdicaoAtivo = botao;
         const identTec = document.getElementById('identificacaoTecnico');

@@ -1,4 +1,5 @@
-// Lógica da página clientes.html (Gerenciamento de Clientes)
+// Faz a ponte entre clientes.html e as rotas /api/clientes: carrega a tabela,
+// abre os diálogos e envia as operações de cadastro, edição e exclusão.
 
 document.addEventListener('DOMContentLoaded', () => {
     const listaClientes = document.getElementById('listaClientes');
@@ -12,6 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let botaoEdicaoAtivo = null;
 
     function adicionarCelula(linha, valor) {
+        // Usa textContent para exibir valores como texto, sem interpretar HTML recebido.
         const celula = document.createElement('td');
         celula.textContent = valor === null || valor === undefined || valor === ''
             ? '-'
@@ -20,6 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function cadastrarCliente(evento) {
+        // Ao salvar, envia os campos, fecha/limpa o diálogo e atualiza a listagem.
         evento.preventDefault();
         const botaoCadastrar = formCadastroCliente.querySelector('[type="submit"]');
         const erro = document.getElementById('erroCadastroCliente');
@@ -49,6 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function carregarClientes() {
+        // Refaz a tabela a partir da resposta da API, sem montar HTML com os dados do usuário.
         if (!listaClientes) return;
 
         try {
@@ -92,6 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function abrirEdicaoCliente(cliente, botao) {
+        // Guarda o ID e o botão de origem para salvar o registro correto e devolver o foco.
         clienteEmEdicao = cliente.id_cliente;
         botaoEdicaoAtivo = botao;
         const ident = document.getElementById('identificacaoCliente');

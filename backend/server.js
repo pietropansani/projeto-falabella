@@ -275,6 +275,8 @@ const rota = (funcao) => (req, res, next) => {
         .catch(next);
 };
 
+// Sessões em memória: o navegador guarda apenas o token no cookie HttpOnly.
+// Como o Map não é persistido, reiniciar o processo invalida as sessões ativas.
 const sessoes = new Map();
 const duracaoSessaoMs = 8 * 60 * 60 * 1000;
 

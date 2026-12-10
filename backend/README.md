@@ -25,9 +25,9 @@ Se aparecer a mensagem de que o back-end está funcionando, está certo.
 - Login de usuários
 - Cadastro, listagem, edição e exclusão de clientes
 - Cadastro, listagem, edição e exclusão de técnicos
-- Cadastro, listagem, edição e exclusão de equipamentos
+- Registro e reutilização de equipamentos durante a criação/edição de uma OS (sem CRUD próprio)
 - Criação, listagem, edição, exclusão e mudança de status das ordens de serviço
-- Relatórios por status, técnico e cliente
+- Métricas do painel por status; o resumo de `relatorios.html` é calculado no frontend
 
 ## Rotas principais
 
@@ -67,7 +67,6 @@ armazena somente o hash bcrypt da senha. A tela de gestão fica em
 
 ```text
 GET    /api/clientes
-GET    /api/clientes/:id
 POST   /api/clientes
 PUT    /api/clientes/:id
 DELETE /api/clientes/:id
@@ -77,20 +76,9 @@ DELETE /api/clientes/:id
 
 ```text
 GET    /api/tecnicos
-GET    /api/tecnicos/:id
 POST   /api/tecnicos
 PUT    /api/tecnicos/:id
 DELETE /api/tecnicos/:id
-```
-
-### Equipamentos
-
-```text
-GET    /api/equipamentos
-GET    /api/equipamentos/:id
-POST   /api/equipamentos
-PUT    /api/equipamentos/:id
-DELETE /api/equipamentos/:id
 ```
 
 ### Ordens de serviço
@@ -104,13 +92,13 @@ PATCH  /api/ordens/:id/status
 DELETE /api/ordens/:id
 ```
 
-### Relatórios
+### Métricas e relatórios
 
 ```text
-GET /api/relatorios/resumo
-GET /api/relatorios/tecnicos
-GET /api/relatorios/clientes
+GET /api/ordens/resumo
 ```
+
+Não há endpoints `/api/relatorios/*` no servidor atual. `relatorios.html` consulta `/api/ordens` e calcula os totais por status no JavaScript.
 
 ## Cadastro de usuário
 
@@ -126,7 +114,10 @@ Com este JSON:
 {
   "nome": "João",
   "email": "joao@teste.com",
-  "senha": "123456"
+  "senha": "123456",
+  "rm": "1234",
+  "data_nascimento": "2000-01-15",
+  "genero": "Prefiro_nao_dizer"
 }
 ```
 

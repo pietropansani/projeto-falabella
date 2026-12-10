@@ -1,3 +1,5 @@
+// A página administrativa usa /api/usuarios/me para verificar o cargo e
+// /api/usuarios para listar e alterar contas; a autorização decisiva é do backend.
 (function () {
     'use strict';
 
@@ -12,6 +14,7 @@
     let idAdministrador;
 
     async function requisicao(url, opcoes = {}) {
+        // Centraliza JSON, redirecionamento em sessão expirada e mensagens de erro.
         const resposta = await fetch(url, {
             ...opcoes,
             headers: {
@@ -31,6 +34,7 @@
     }
 
     function campoTexto(valor, rotulo, tipo = 'text') {
+        // Cria um input acessível com limites compatíveis com a validação do servidor.
         const campo = document.createElement('input');
         campo.type = tipo;
         campo.value = valor || '';
@@ -41,6 +45,7 @@
     }
 
     function criarLinha(usuario) {
+        // Constrói cada linha com APIs do DOM e protege a conta Administrador principal.
         const linha = document.createElement('tr');
         const celulaNome = document.createElement('td');
         const celulaEmail = document.createElement('td');
@@ -143,12 +148,14 @@
     }
 
     async function carregarUsuarios() {
+        // Solicita a lista autorizada pelo servidor e substitui o conteúdo da tabela.
         const usuarios = await requisicao('/api/usuarios');
         lista.replaceChildren(...usuarios.map(criarLinha));
         total.textContent = `${usuarios.length} ${usuarios.length === 1 ? 'usuário' : 'usuários'}`;
     }
 
     async function iniciar() {
+        // Confirma a sessão e o cargo antes de carregar dados administrativos.
         try {
             const resultado = await requisicao('/api/usuarios/me');
             if (resultado.usuario.cargo !== 'Administrador') {

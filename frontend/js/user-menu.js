@@ -1,12 +1,13 @@
 /**
  * SYNTAX LAB — MENU DE USUÁRIO DINÂMICO & MINIMALISTA
- * Carrega e sincroniza usuários reais do banco de dados SQLite (/api/usuarios)
+ * Monta o menu no DOM e sincroniza o perfil atual com /api/usuarios/me.
  */
 
 (function () {
     'use strict';
 
-    // Pietro é o perfil padrão inicial garantido do banco
+    // Fallback visual quando ainda não existe perfil salvo no navegador.
+    // A identidade autenticada é confirmada depois pela sessão do backend.
     const PERFIL_PADRAO = {
         id: 'pietro',
         nome: 'Pietro Pansani',
@@ -20,6 +21,7 @@
     let sessaoVerificada = false;
     let fotoSelecionadaParaSalvar = null;
 
+    // Recupera o cache local usado pela interface de perfis rápidos.
     function carregarPerfisLocais() {
         try {
             const salvos = localStorage.getItem('syntaxlab_todos_usuarios');
@@ -33,6 +35,7 @@
         return [PERFIL_PADRAO];
     }
 
+    // Mantém a lista de perfis rápidos no navegador; isso não cria sessão no servidor.
     function salvarPerfisLocais(perfis) {
         listaPerfis = perfis;
         try {
@@ -42,6 +45,7 @@
         }
     }
 
+    // Carrega o último perfil exibido antes de consultar a sessão oficial.
     function carregarUsuarioSalvo() {
         try {
             const salvo = localStorage.getItem('syntaxlab_usuario');
@@ -52,6 +56,7 @@
         return listaPerfis[0] || PERFIL_PADRAO;
     }
 
+    // Atualiza o cache de apresentação e reflete a mudança no botão/cabeçalho.
     function salvarUsuario(usuario) {
         usuarioAtual = usuario;
         try {
@@ -62,6 +67,8 @@
         atualizarInterface();
     }
 
+    // O endpoint /me usa o cookie HttpOnly para identificar a conta real.
+    // Se a sessão expirou, o menu remove o cache e retorna à página de login.
     async function sincronizarUsuarioDaSessao() {
         try {
             const resposta = await fetch('/api/usuarios/me');
@@ -89,6 +96,7 @@
         }
     }
 
+    // Reduz a imagem antes do envio para limitar o tamanho da foto armazenada.
     function redimensionarImagem(dataUrl, maxDim = 320, qualidade = 0.88) {
         return new Promise((resolve) => {
             const img = new Image();
@@ -118,7 +126,7 @@
         });
     }
 
-    // Gera um avatar elegante com as iniciais para novos usuários criados
+    // Cria um avatar SVG local com iniciais; não é uma foto carregada do banco.
     function gerarAvatarSvg(nome) {
         const partes = (nome || 'U').trim().split(' ');
         const iniciais = (partes[0][0] + (partes[1] ? partes[1][0] : '')).toUpperCase();
@@ -133,6 +141,7 @@
         return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
     }
 
+    // Renderiza atalhos se a página fornecer #userQuickProfiles.
     function renderizarListaPerfis() {
         const container = document.getElementById('userQuickProfiles');
         if (!container) return;
@@ -152,6 +161,7 @@
     }
 
     function vincularCliquesPerfis() {
+        // Esses atalhos trocam o perfil em cache/localStorage; não trocam a sessão HTTP.
         document.querySelectorAll('.quick-profile-pill').forEach(pill => {
             pill.onclick = function (e) {
                 e.stopPropagation();
@@ -166,6 +176,7 @@
         });
     }
 
+    // Constrói o gatilho e o dropdown compartilhados pelas páginas que incluem este script.
     function renderizarComponente() {
         let container = document.getElementById('user-menu-root');
         if (!container) {
@@ -276,9 +287,11 @@
 
         criarModaisNoDOM();
         vincularEventos();
+        // Atualiza os dados visuais com a conta associada ao cookie da sessão.
         sincronizarUsuarioDaSessao();
     }
 
+    // Cria uma única vez os diálogos de conta, cadastro e confirmação de logout.
     function criarModaisNoDOM() {
         if (document.getElementById('umModaisContainer')) return;
 
@@ -443,6 +456,7 @@
         document.body.appendChild(modais);
     }
 
+    // Mantém os textos, avatares, campos e acesso administrativo em sincronia.
     function atualizarInterface() {
         const tAvatar = document.getElementById('umTriggerAvatar');
         const tName = document.getElementById('umTriggerName');
@@ -477,6 +491,7 @@
         });
     }
 
+    // Exibe uma notificação temporária para confirmar uma ação ou mostrar falha.
     function mostrarToast(mensagem) {
         const toast = document.getElementById('umToast');
         const msg = document.getElementById('umToastMsg');
@@ -490,6 +505,7 @@
         }, 2600);
     }
 
+    // Recarrega os campos do diálogo com os valores atuais ao abri-lo.
     function prepararModalGerenciarConta() {
         fotoSelecionadaParaSalvar = usuarioAtual.foto;
         const pAvatar = document.getElementById('umManageAvatarPreview');
@@ -502,6 +518,7 @@
         if (inCargo) inCargo.value = usuarioAtual.cargo;
     }
 
+    // Registra os eventos do gatilho, itens, diálogos e formulários gerados acima.
     function vincularEventos() {
         const trigger = document.getElementById('btnUserMenuTrigger');
         const menu = document.getElementById('userDropdownMenu');
@@ -510,6 +527,7 @@
 
         trigger.addEventListener('click', function (e) {
             e.stopPropagation();
+            // Guarda o estado anterior para alternar aberto/fechado com o mesmo botão.
             const isOpen = menu.classList.contains('show');
             fecharMenu();
             if (!isOpen) {
@@ -520,12 +538,14 @@
         });
 
         document.addEventListener('click', function (e) {
+            // Um clique fora tanto do gatilho quanto do dropdown fecha o menu.
             if (!menu.contains(e.target) && !trigger.contains(e.target)) {
                 fecharMenu();
             }
         });
 
         document.addEventListener('keydown', function (e) {
+            // Escape fecha o dropdown e qualquer diálogo aberto.
             if (e.key === 'Escape') {
                 fecharMenu();
                 fecharTodosModais();
@@ -555,6 +575,7 @@
         const headerAvatarWrap = document.getElementById('umHeaderAvatarWrap');
         if (headerAvatarWrap) {
             headerAvatarWrap.addEventListener('click', function (e) {
+                // O avatar no cabeçalho é também um atalho para editar o perfil.
                 e.stopPropagation();
                 fecharMenu();
                 abrirModal('modalManageAccount');
@@ -594,6 +615,7 @@
                 const reader = new FileReader();
                 reader.onload = async function (e) {
                     try {
+                        // A prévia fica temporária até o usuário salvar o formulário.
                         const resized = await redimensionarImagem(e.target.result, 320, 0.88);
                         fotoSelecionadaParaSalvar = resized;
                         if (previewImg) previewImg.src = resized;
@@ -639,6 +661,7 @@
         const formManage = document.getElementById('formGerenciarConta');
         if (formManage) {
             formManage.addEventListener('submit', async function (e) {
+                // Persiste nome, e-mail e foto na conta autenticada via PUT /me.
                 e.preventDefault();
                 const novoNome = document.getElementById('inputNomeUsuario').value.trim();
                 const novoEmail = document.getElementById('inputEmailUsuario').value.trim();
@@ -684,6 +707,7 @@
         const btnLogOut = document.getElementById('btnLogOut');
         if (btnLogOut) {
             btnLogOut.addEventListener('click', function (e) {
+                // Primeiro pede confirmação; o servidor encerra a sessão no passo seguinte.
                 e.stopPropagation();
                 fecharMenu();
                 abrirModal('modalConfirmarLogout');
@@ -695,6 +719,7 @@
             btnConfirmarLogoutExecutar.addEventListener('click', async function () {
                 mostrarToast('Saindo...');
                 try {
+                    // Revoga o token no servidor e expira o cookie; a limpeza local ocorre mesmo em falha.
                     await fetch('/api/usuarios/logout', { method: 'POST' });
                 } finally {
                     localStorage.removeItem('syntaxlab_usuario');
@@ -707,6 +732,7 @@
         const btnAdicionarPerfil = document.getElementById('btnAdicionarPerfil');
         if (btnAdicionarPerfil) {
             btnAdicionarPerfil.addEventListener('click', function (e) {
+                // Abre o cadastro público de outra conta; não alterna a sessão atual.
                 e.stopPropagation();
                 fecharMenu();
                 abrirModal('modalNovoCadastro');
@@ -718,6 +744,7 @@
         const feedbackCad = document.getElementById('cadModalFeedback');
         if (formNovoCad) {
             formNovoCad.addEventListener('submit', async function (e) {
+                // Cria uma conta pela API. O backend atribui o cargo Cliente por padrão.
                 e.preventDefault();
                 if (feedbackCad) feedbackCad.textContent = '';
                 const btnSubmit = formNovoCad.querySelector('[type="submit"]');
@@ -773,6 +800,7 @@
     }
 
     function abrirModal(id) {
+        // A classe .open, definida em user-menu.css, torna o backdrop interativo e visível.
         const modal = document.getElementById(id);
         if (modal) {
             if (id === 'modalManageAccount') {
@@ -788,6 +816,7 @@
     }
 
     function fecharTodosModais() {
+        // Usado no Escape e após salvar alterações de conta.
         document.querySelectorAll('.um-modal-backdrop').forEach(m => m.classList.remove('open'));
     }
 
